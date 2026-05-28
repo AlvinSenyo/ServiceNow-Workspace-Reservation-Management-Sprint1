@@ -1,0 +1,573 @@
+================================================================================
+TECHNICAL MANUAL: WORKSPACE RESERVATION MANAGEMENT - SPRINT 1 (SERVICENOW ZURICH)
+================================================================================
+
+1. PROJECT OVERVIEW
+-------------------
+Objective: Build a fully scoped ServiceNow application that allows employees to
+reserve physical workspaces (desks, focus rooms, meeting rooms) through the
+Service Catalog, and enables agents to manage the full reservation lifecycle.
+Scope: x_#####_wrm (replace ##### with your instance prefix throughout this document)
+Stories Covered: 1 through 14 | Release: ServiceNow Zurich
+
+Roles Created:
+  - wrm_user    : Regular employees who submit reservation requests
+  - wrm_admin   : Administrators who manage workspace inventory
+  - wrm_agent   : Agents who process and manage reservations
+
+Tables Created:
+  - Workspace Options       [x_#####_wrm_workspace_options]     prefix: WRO
+  - Reservation Tracker     [x_#####_wrm_reservation_tracker]   prefix: WRT (extends task)
+  - Workspace Maintenance   [x_#####_wrm_workspace_maintenance] prefix: WRM
+
+
+2. PHASE 1: APPLICATION SCAFFOLDING (STORIES 1-2)
+--------------------------------------------------
+Objective: Create the scoped application, its roles, and a per-story update set
+workflow to ensure all changes are cleanly packaged for migration.
+
+Step 2.1: Create the Scoped Application
+- Navigate: [All] > [System Applications] > [Studio]
+- Action: Click [Create Application]
+- Configuration:
+    - Name: Workspace Reservation Management
+    - Settings: Scoped (click Advanced Settings if not visible)
+    - Scope: x_#####_wrm  (auto-generated from your instance prefix)
+- Action: Click [Create]
+
+Step 2.2: Create Application Roles (inside Studio)
+- Navigate: Studio > [Create Application File] > [Role] > [Create]
+- Role 1:
+    - Name: wrm_user
+    - Description: Regular employees who submit reservation requests
+- Role 2:
+    - Name: wrm_admin
+    - Description: Administrators who manage workspace inventory records
+- Role 3:
+    - Name: wrm_agent
+    - Description: Agents who process and manage reservation records
+
+Step 2.3: Update Set Workflow (repeat before EVERY story below)
+- Navigate: [All] > [System Update Sets] > [Local Update Sets] > [New]
+- Naming Convention: WRM STRY#### [short description]
+    Example: WRM STRY0003 Create Options Table
+- Application field: Workspace Reservation Management
+- Action: Click [Submit and Make Current]
+- **CRITICAL**: Verify the top-right update set picker shows the new update set
+  before making any configuration changes.
+
+
+3. PHASE 2: WORKSPACE OPTIONS TABLE & FIELDS (STORIES 3-4)
+-----------------------------------------------------------
+Update Set: WRM STRY0003 Create Options Table
+Objective: Create the workspace inventory table and all fields that describe
+each reservable space.
+
+Step 3.1: Create the Table
+- Navigate: [All] > [System Definition] > [Tables] > [New]
+- Configuration:
+    - Label: Workspace Options
+    - Application: Workspace Reservation Management
+    - Auto-number: Checked | Prefix: WRO
+    - User role: wrm_admin
+- Action: Click [Submit]
+
+--- Switch Update Set: WRM STRY0004 Workspace Options Fields ---
+
+Step 3.2: Add Fields (navigate to table Columns or use Studio)
+**CAPITALIZATION RULE**: Choice labels that are not proper nouns use lowercase
+for subsequent words. Example: "Hot desk" not "Hot Desk".
+
+Field 1 - Status
+    - Type: Choice | Mandatory: Yes
+    - Choices: Available | Unavailable | Under maintenance | Decommissioned
+
+Field 2 - Workspace name
+    - Type: String | Max Length: 100 | Mandatory: Yes
+
+Field 3 - Workspace type
+    - Type: Choice | Mandatory: Yes
+    - Choices: Hot desk | Focus room | Collaboration space | Meeting room
+
+Field 4 - Location
+    - Type: Reference | Reference Table: Location [cmn_location] | Mandatory: Yes
+
+Field 5 - Max occupancy
+    - Type: Integer | Mandatory: No
+
+Field 6 - Workspace description
+    - Type: String | Max Length: 1000 | Mandatory: No
+
+Field 7 - Image
+    - Type: Image | Mandatory: No
+
+Step 3.3: Configure Form Layout
+- Navigate: Open any Workspace Options record > Right-click form header >
+  [Configure] > [Form Layout]
+- Layout:
+    Row 1: Workspace name | Status
+    Row 2: Workspace type | Location
+    Row 3: Max occupancy | (Number)
+    Row 4 (full): Workspace description
+    Row 5 (full): Image
+- Action: Click [Save]
+
+
+4. PHASE 3: APPLICATION MENU & MODULES (STORIES 5, 8, 10)
+----------------------------------------------------------
+Update Set: WRM STRY0005 App Menu and Modules
+Objective: Create the application menu and all navigation modules for all three
+tables. wrm_user has no backend modules — users access via the Service Portal.
+
+Step 4.1: Verify or Create the Application Menu
+- Navigate: [All] > [System UI] > [Application Menus]
+- Search for "Workspace Reservation Management"
+- If not present, click [New]:
+    - Title: Workspace Reservation Management
+    - Roles: wrm_admin, wrm_agent
+    - Application: Workspace Reservation Management
+    - Active: Checked
+
+Step 4.2: Workspace Options Modules (wrm_admin only)
+Add under Workspace Reservation Management > Modules related list:
+    Module 1: Title: Workspace Options | Link type: Separator | Order: 100
+    Module 2: Title: Create New       | Link type: New Record       | Order: 110
+              Table: x_#####_wrm_workspace_options | Role: wrm_admin
+    Module 3: Title: All              | Link type: List of Records  | Order: 120
+              Table: x_#####_wrm_workspace_options | Role: wrm_admin
+
+Step 4.3: Workspace Options List Layout
+- Navigate: Workspace Options > All module > right-click column header >
+  [Configure] > [List Layout]
+- Columns (left to right): Number | Workspace name | Workspace type |
+  Location | Status | Max occupancy
+
+--- Switch Update Set: WRM STRY0008 Reservation Tracker Modules ---
+
+Step 4.4: Reservation Tracker Modules (wrm_agent only)
+    Module 4: Title: Reservations  | Link type: Separator          | Order: 200
+    Module 5: Title: All           | Link type: List of Records    | Order: 210
+              Table: x_#####_wrm_reservation_tracker | Role: wrm_agent
+    Module 6: Title: Open          | Link type: List of Records    | Order: 220
+              Filter: State = Open | Role: wrm_agent
+    Module 7: Title: Closed        | Link type: List of Records    | Order: 230
+              Filter: State = Closed | Role: wrm_agent
+    Module 8: Title: My reservations | Link type: List of Records  | Order: 240
+              Filter: Assigned to = javascript:gs.getUserID() | Role: wrm_agent
+
+Step 4.5: Reservation Tracker List Layout & Remove New Button
+- List Layout columns: Number | Workspace | Reservation status | State |
+  Reserved for | Start date/time | End date/time | Location
+- Remove New button: right-click column header > [Configure] > [List UI Actions]
+  Move "New" from Selected to Available > Click [Save]
+
+--- Switch Update Set: WRM STRY0010 Workspace Maintenance Modules ---
+
+Step 4.6: Workspace Maintenance Modules (wrm_agent only)
+    Module 9:  Title: Workspace Maintenance | Link type: Separator         | Order: 300
+    Module 10: Title: All                   | Link type: List of Records   | Order: 310
+               Table: x_#####_wrm_workspace_maintenance | Role: wrm_agent
+    Module 11: Title: Open                  | Link type: List of Records   | Order: 320
+               Filter: Ticket status = Open | Role: wrm_agent
+    Module 12: Title: Closed                | Link type: List of Records   | Order: 330
+               Filter: Ticket status = Closed | Role: wrm_agent
+
+Step 4.7: Workspace Maintenance List Layout
+- Columns: Number | Workspace | Workspace status | Ticket status |
+  Date reported | Issue description | Assigned to
+
+Step 4.8: Create Workspace Maintenance Team Group
+- Navigate: [All] > [User Administration] > [Groups] > [New]
+- Name: Workspace Maintenance Team
+- Roles (related list): wrm_agent
+- Add members as needed
+
+
+5. PHASE 4: DATA LOADING (STORY 6)
+-----------------------------------
+Update Set: WRM STRY0006 Load Workspace Data
+Objective: Verify location records exist, then import workspace inventory
+using the Import Set / Transform Map pattern.
+
+Step 5.1: Verify Location Records in cmn_location
+- Navigate: [All] > [Organization] > [Locations]
+- Confirm or create:
+    Building A: 1st Floor | 2nd Floor | 3rd Floor
+    Building B: 1st Floor | 2nd Floor | 3rd Floor
+    Building C: 1st Floor | 2nd Floor | 3rd Floor
+
+Step 5.2: Load the Data File
+- Navigate: [All] > [System Import Sets] > [Load Data]
+- Source: File | Upload the Workspace Options spreadsheet
+- Import set table label: WRM Workspace Options Import
+- Action: Click [Submit]
+
+Step 5.3: Create the Transform Map
+- Navigate: [All] > [System Import Sets] > [Transform Maps] > [New]
+- Name: WRM Workspace Options Transform
+- Source table: WRM Workspace Options Import (staging table)
+- Target table: Workspace Options [x_#####_wrm_workspace_options]
+- Action: Click [Submit], then reopen the record
+- Click [Auto Map Matching Fields] on the Field Maps related list
+- For the Location field map: set Coerce field = Name (lookup by name)
+- Verify all field maps are correct, then click [Update]
+
+Step 5.4: Run the Transform
+- Navigate to the import set > click [Transform]
+- Select WRM Workspace Options Transform > click [Transform]
+- Verify: rows show status "Inserted" in the Transform History
+
+Step 5.5: Attach Images
+- Open each Workspace Options record and upload an image to the Image field
+
+
+6. PHASE 5: RESERVATION TRACKER TABLE & FORM (STORY 7)
+-------------------------------------------------------
+Update Set: WRM STRY0007 Reservation Tracker Table
+Objective: Create the operational core table that extends task for inherited
+fields (State, Assigned to, Work notes, Activity stream).
+
+Step 6.1: Create the Table
+- Navigate: [All] > [System Definition] > [Tables] > [New]
+- Configuration:
+    - Label: Reservation Tracker
+    - Extends table: Task [task]   ← CRITICAL: must extend task
+    - Application: Workspace Reservation Management
+    - Auto-number: Checked | Prefix: WRT
+    - User role: wrm_agent
+
+Step 6.2: Create Custom Fields
+Field 1 - Request number
+    - Type: Reference | Reference Table: Requested Item [sc_req_item]
+
+Field 2 - Workspace
+    - Type: Reference | Reference Table: Workspace Options [x_#####_wrm_workspace_options]
+    - Mandatory: Yes
+
+Field 3 - Reservation status
+    - Type: Choice | Mandatory: Yes | Default: Pending check-in
+    - Choices: Pending check-in | Checked-in | Checked-out | Cancelled | No-show
+
+Field 4 - Reserved for
+    - Type: Reference | Reference Table: User [sys_user] | Mandatory: Yes
+
+Field 5 - Additional notes
+    - Type: String | Max Length: 1000 | Mandatory: No
+
+Step 6.3: Apply Label Overrides on Inherited Fields
+- Navigate: [All] > [System Definition] > [Dictionary]
+- Filter: Table = x_#####_wrm_reservation_tracker
+- For each field below, open the dictionary entry and change the Column label:
+    actual_start  -> Start date/time
+    actual_end    -> End date/time
+    description   -> Purpose of visit
+    close_notes   -> Maintenance issue
+
+Step 6.4: Configure Form Sections
+- Navigate: Open a Reservation Tracker record > right-click form header >
+  [Configure] > [Form Layout]
+- Header section fields: Number | Workspace | Request number | Reserved for |
+  Reservation status | State | Location | Assigned to
+- Create new section "Details":
+    Fields: Start date/time | End date/time | Purpose of visit | Additional notes
+- Activity section (inherited): Maintenance issue | Activities (work notes stream)
+- **Ensure State field is visible on the header section**
+
+
+7. PHASE 6: WORKSPACE MAINTENANCE TABLE & FORM (STORY 9)
+---------------------------------------------------------
+Update Set: WRM STRY0009 Workspace Maintenance Table
+Objective: Create the table that tracks workspace issues and corrective work.
+Records are created automatically by the Needs Maintenance UI action in Phase 9.
+
+Step 7.1: Create the Table
+- Navigate: [All] > [System Definition] > [Tables] > [New]
+- Configuration:
+    - Label: Workspace Maintenance
+    - Extends table: (leave blank - standalone)
+    - Application: Workspace Reservation Management
+    - Auto-number: Checked | Prefix: WRM
+    - User role: (leave auto-populated)
+
+Step 7.2: Create Fields (all mandatory unless noted)
+Field 1 - Reservation
+    - Type: Reference | Ref Table: Reservation Tracker [x_#####_wrm_reservation_tracker]
+    - Mandatory: Yes
+Field 2 - Workspace
+    - Type: Reference | Ref Table: Workspace Options [x_#####_wrm_workspace_options]
+    - Mandatory: Yes
+Field 3 - Workspace status
+    - Type: Choice | Mandatory: Yes
+    - Choices: In maintenance | Available | Decommissioned
+Field 4 - Ticket status
+    - Type: Choice | Mandatory: Yes | Choices: Open | Closed
+Field 5 - Date reported
+    - Type: Date | Mandatory: Yes
+Field 6 - Issue description
+    - Type: String | Max Length: 1000 | Mandatory: Yes
+Field 7 - Work performed
+    - Type: String | Max Length: 1000 | Mandatory: No (optional)
+Field 8 - Assignment group
+    - Type: Reference | Ref Table: Group [sys_user_group] | Mandatory: No
+Field 9 - Assigned to
+    - Type: Reference | Ref Table: User [sys_user] | Mandatory: No
+
+
+8. PHASE 7: RELATED LISTS (STORY 11)
+-------------------------------------
+Update Set: WRM STRY0011 Related Lists
+Objective: Surface connected records as related lists on parent forms.
+Relationships already exist via reference fields built in Phases 5 and 6.
+
+Step 8.1: Add Related Lists to Workspace Options Form
+- Navigate: Workspace Options > All > open any record > right-click form header >
+  [Configure] > [Related Lists]
+- Move to Selected:
+    Reservation Tracker -> Workspace
+    Workspace Maintenance -> Workspace
+- Click [Save]
+
+Step 8.2: Hide New Button on Both Related Lists
+- Right-click each related list header > [Configure List Controls]
+- Uncheck [Show New button] > Click [Save]
+- Repeat for Workspace Maintenance related list
+
+Step 8.3: Add Related List to Reservation Tracker Form
+- Navigate: Reservations > All > open any record > [Configure] > [Related Lists]
+- Move to Selected: Workspace Maintenance -> Reservation
+- Hide New button: right-click related list header > [Configure List Controls] >
+  uncheck [Show New button] > [Save]
+
+Step 8.4: Configure Related List Column Layouts
+- Right-click each related list header > [Configure] > [List Layout]
+- Reservation Tracker related list: Number | Workspace | Reservation status |
+  State | Reserved for | Start date/time | End date/time
+- Workspace Maintenance related list: Number | Workspace | Workspace status |
+  Ticket status | Date reported | Issue description | Assigned to
+
+
+9. PHASE 8: FORM UI POLICIES (STORY 12)
+----------------------------------------
+Update Set: WRM STRY0012 Form UI Policies
+Objective: Enforce dynamic field behavior on the Reservation Tracker form.
+All three policies are on table: x_#####_wrm_reservation_tracker
+
+Navigate: [All] > [System UI] > [UI Policies] > [New]
+
+Step 9.1: UI Policy 1 - Core Fields Always Read-Only
+- Short Description: Core fields always read-only
+- Table: Reservation Tracker [x_#####_wrm_reservation_tracker]
+- Conditions: (none — leave blank so it always fires)
+- On load: Checked
+- UI Policy Actions tab > [New] for each field:
+    Field: Request number    | Read Only: True
+    Field: Reserved for      | Read Only: True
+    Field: Workspace         | Read Only: True
+    Field: Location          | Read Only: True
+
+Step 9.2: UI Policy 2 - Hide Details for Cancelled/No-Show Records
+- Short Description: Hide details for cancelled and no-show records
+- Conditions: [Reservation status] [is one of] [Cancelled, No-show]
+              AND [State] [is one of] [Closed Complete, Closed Skipped]
+- On load: Checked | Reverse if false: Checked
+- UI Policy Actions:
+    Field: Start date/time (actual_start)  | Visible: False
+    Field: End date/time (actual_end)      | Visible: False
+    Field: Purpose of visit (description)  | Visible: False
+    Field: Additional notes                | Visible: False
+
+Step 9.3: UI Policy 3 - Show Maintenance Issue for Checked-Out Records
+- Short Description: Show maintenance issue for checked-out records
+- Conditions: [Reservation status] [is] [Checked-out]
+              AND [State] [is] [Closed Complete]
+- On load: Checked | Reverse if false: Checked
+- UI Policy Actions:
+    Field: Maintenance issue (close_notes) | Visible: True
+
+
+10. PHASE 9: UI ACTIONS — BUTTONS (STORY 13)
+---------------------------------------------
+Update Set: WRM STRY0013 UI Actions
+Objective: Create five form header buttons for reservation lifecycle transitions.
+Navigate: [All] > [System UI] > [UI Actions] > [New]
+
+Step 10.0: Deactivate OOB Buttons on Reservation Tracker
+- Navigate: [All] > [System UI] > [UI Actions]
+- Filter: Table = x_#####_wrm_reservation_tracker
+- Open each and set Active = false: Discuss | Update | Delete
+
+Step 10.1: Check-In Button
+- Name: Check-In | Table: Reservation Tracker
+- Form button: Checked | Show update: True
+- Condition:
+    current.reservation_status == 'pending_check_in' &&
+    gs.hasRole('x_#####_wrm.wrm_user')
+- Script:
+    current.reservation_status = 'checked_in';
+    current.work_notes = 'Check-in recorded by ' + gs.getUserDisplayName() + '.';
+    current.update();
+
+Step 10.2: Check-Out Button
+- Name: Check-Out | Table: Reservation Tracker
+- Form button: Checked | Show update: True
+- Condition:
+    current.reservation_status == 'checked_in' &&
+    gs.hasRole('x_#####_wrm.wrm_user')
+- Script:
+    current.reservation_status = 'checked_out';
+    current.state = 3; // Closed Complete
+    current.work_notes = 'Check-out recorded by ' + gs.getUserDisplayName() + '.';
+    current.update();
+
+Step 10.3: No-Show Button
+- Name: No-Show | Table: Reservation Tracker
+- Form button: Checked | Show update: True
+- Condition:
+    gs.hasRole('x_#####_wrm.wrm_agent') &&
+    current.reservation_status == 'pending_check_in' &&
+    current.actual_start < new GlideDateTime()
+- Script:
+    current.reservation_status = 'no_show';
+    current.state = 7; // Closed Skipped
+    current.work_notes = 'Marked as no-show by ' + gs.getUserDisplayName() + '.';
+    current.update();
+
+Step 10.4: Needs Maintenance Button
+- Name: Needs Maintenance | Table: Reservation Tracker
+- Form button: Checked | Show update: True
+- Condition:
+    gs.hasRole('x_#####_wrm.wrm_agent') &&
+    current.reservation_status == 'checked_out' &&
+    current.state == 3
+- Script:
+    if (current.close_notes.nil()) {
+        gs.addErrorMessage('Please fill in the Maintenance issue field before flagging for maintenance.');
+        return;
+    }
+    var maint = new GlideRecord('x_#####_wrm_workspace_maintenance');
+    maint.initialize();
+    maint.reservation         = current.sys_id;
+    maint.workspace           = current.workspace;
+    maint.workspace_status    = 'in_maintenance';
+    maint.ticket_status       = 'open';
+    maint.date_reported       = new GlideDate().getDisplayValue();
+    maint.issue_description   = current.close_notes.toString();
+    var grp = new GlideRecord('sys_user_group');
+    grp.addQuery('name', 'Workspace Maintenance Team');
+    grp.query();
+    if (grp.next()) {
+        maint.assignment_group = grp.sys_id;
+    }
+    maint.insert();
+    gs.addInfoMessage('Workspace Maintenance ticket created successfully.');
+
+Step 10.5: Claim Button (create TWICE — once per table)
+- Name: Claim
+- Table (instance 1): Reservation Tracker [x_#####_wrm_reservation_tracker]
+- Table (instance 2): Workspace Maintenance [x_#####_wrm_workspace_maintenance]
+- Form button: Checked | Show update: True
+- Condition (same for both):
+    gs.hasRole('x_#####_wrm.wrm_agent') && current.assigned_to.nil()
+- Script (same for both):
+    current.assigned_to  = gs.getUserID();
+    current.work_notes   = 'Record claimed by ' + gs.getUserDisplayName() +
+                           ' on ' + new GlideDateTime().getDisplayValue() + '.';
+    current.update();
+
+
+11. PHASE 10: SERVICE CATALOG ITEM (STORY 14)
+----------------------------------------------
+Update Set: WRM STRY0014 Catalog Item
+Objective: Create the end-user-facing catalog item that serves as the entry
+point for the reservation workflow.
+
+Step 11.1: Create the Category
+- Navigate: [All] > [Service Catalog] > [Catalog Definitions] > [Maintain Categories] > [New]
+- Title: Workspace Reservations | Catalog: Service Catalog | Active: Checked
+
+Step 11.2: Create the Catalog Item
+- Navigate: [All] > [Service Catalog] > [Catalog Definitions] > [Maintain Items] > [New]
+- Configuration:
+    - Name: Workspace Reservation Request
+    - Short description: Submit a request to reserve a workspace, hot desk,
+      focus room, or meeting room.
+    - Catalog: Service Catalog
+    - Category: Workspace Reservations
+    - Active: Checked
+
+Step 11.3: Create Variables (open item > Variables tab > New for each)
+Variable 1 - Reserved for
+    - Type: Reference | Reference table: sys_user | Mandatory: Yes
+    - Default value: javascript:gs.getUserID()
+    - Read only: Checked
+
+Variable 2 - Select workspace
+    - Type: Reference | Reference table: x_#####_wrm_workspace_options | Mandatory: Yes
+    - Reference qualifier: status=available
+    - Attributes: ref_contributions=workspace_name,workspace_type,location,max_occupancy
+
+Variable 3 - Start date/time
+    - Type: Date/Time | Mandatory: Yes
+
+Variable 4 - End date/time
+    - Type: Date/Time | Mandatory: Yes
+
+Variable 5 - Location
+    - Type: Reference | Reference table: cmn_location | Mandatory: Yes
+
+Variable 6 - Purpose of visit
+    - Type: Multi-line text | Mandatory: Yes
+
+Variable 7 - Additional comments
+    - Type: Multi-line text | Mandatory: No
+
+
+12. VALIDATION & TESTING
+-------------------------
+Test 1 - Application Structure
+    1. Confirm scope x_#####_wrm exists in System Applications > Studio.
+    2. Confirm roles wrm_user, wrm_admin, wrm_agent exist.
+    3. Confirm 12 update sets exist named WRM STRY#### under correct application.
+
+Test 2 - Workspace Options
+    1. Navigate to Workspace Options > Create New. Confirm all 7 fields present.
+    2. Confirm Status choices are: Available, Unavailable, Under maintenance,
+       Decommissioned (verify lowercase on second word).
+    3. Confirm list layout shows 6 columns in correct order.
+    4. Log in as wrm_user: confirm WRM nav menu is NOT visible.
+
+Test 3 - Data Import
+    1. Navigate to Workspace Options > All: confirm imported records exist.
+    2. Open any record: confirm all fields populated including image and location.
+
+Test 4 - Reservation Tracker
+    1. Confirm table extends task (State, Work notes, Activity present on form).
+    2. Confirm label overrides: actual_start shows "Start date/time", etc.
+    3. Open a record: confirm Request number/Reserved for/Workspace/Location are read-only.
+    4. Set status to Cancelled: confirm date/purpose fields disappear.
+    5. Set status to Checked-out + State = Closed Complete: confirm Maintenance
+       issue field appears in Activity section.
+
+Test 5 - UI Action Buttons
+    1. Pending check-in record (as wrm_user): Check-In visible. Click it.
+       Confirm status = Checked-in, work note added.
+    2. Checked-in record (as wrm_user): Check-Out visible. Click it.
+       Confirm status = Checked-out, State = Closed Complete.
+    3. Pending check-in with past start time (as wrm_agent): No-Show visible.
+       Click it. Confirm status = No-show, State = Closed Skipped.
+    4. Checked-out record (as wrm_agent): leave Maintenance issue blank and click
+       Needs Maintenance. Confirm error message fires and no record is created.
+    5. Fill in Maintenance issue field. Click Needs Maintenance. Confirm new
+       WRM#### record created in Workspace Maintenance related list.
+    6. Unassigned record (as wrm_agent): Claim visible. Click it. Confirm
+       Assigned to = current user. Claim button disappears.
+
+Test 6 - Service Catalog
+    1. Log in as wrm_user. Navigate to Service Catalog > Workspace Reservations.
+    2. Open Workspace Reservation Request. Confirm Reserved for is pre-filled
+       and read-only.
+    3. Click Select workspace: confirm only Available workspaces appear.
+    4. Submit form with empty required fields: confirm mandatory errors fire.
+    5. Submit completed form: confirm RITM is created.
+
+================================================================================
