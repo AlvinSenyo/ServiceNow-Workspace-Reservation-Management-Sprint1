@@ -30,7 +30,7 @@ The solution follows **ServiceNow Best Practices** for scoped application develo
 
 | File | Description |
 | :--- | :--- |
-| `Technical_Manual_WRM_Sprint1.txt` | Click-by-click build guide covering all 14 stories, all navigation paths, field values, scripts, and validation steps |
+| `[Technical_Manual_WRM_Sprint1](./Technical_Manual_WRM_Sprint1.txt)Technical_Manual_WRM_Sprint1.txt` | Click-by-click build guide covering all 14 stories, all navigation paths, field values, scripts, and validation steps |
 | `WRM-Sprint1-Implementation-Guide.docx` | Exhaustive step-by-step guide with formatted navigation boxes, field tables, production-ready scripts with inline comments, and UAT test scripts |
 | `WRM-Sprint1-Demo-Kit.docx` | 5-minute demo script (Say → Click → Confirm format), interview talking points for all 5 standard questions, and pre-recording checklist |
 | `WRM-Sprint-1-Technical-Specifications.docx.pdf` | Original sprint specifications document authored by Kalisha Moore, AdvanceNow™ LLC |
