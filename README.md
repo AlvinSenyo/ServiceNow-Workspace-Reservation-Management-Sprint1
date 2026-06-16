@@ -1,4 +1,4 @@
-# ServiceNow-Workspace-Reservation-Management-Sprint1
+# ServiceNow-Workspace-Reservation-Management-Sprint-1
 
 A fully scoped ServiceNow application that enables employees to discover and reserve physical workspaces through the Service Catalog, and allows agents to manage the complete reservation lifecycle — from pending check-in through check-out and automated maintenance routing.
 
@@ -58,7 +58,7 @@ The solution follows **ServiceNow Best Practices** for scoped application develo
 ## 💡 Key Features
 
 **Dynamic Form Behavior (UI Policies)**
-- Core fields (`Request number`, `Reserved for`, `Workspace`, `Location`) are always read-only — set at creation, never manually edited.
+- Core fields (`Request number`, `Reserved for`, `Workspace`, `Location`) are always read-only set at creation, never manually edited.
 - Date and purpose fields auto-hide when a reservation is Cancelled or No-show.
 - The `Maintenance issue` field surfaces in the Activity section only after a successful check-out.
 
@@ -71,7 +71,7 @@ The solution follows **ServiceNow Best Practices** for scoped application develo
 - On click, the script creates a linked Workspace Maintenance record, copies field values from the source reservation, and assigns it to the Workspace Maintenance Team group via a dynamic GlideRecord lookup.
 
 **Catalog Item Safety**
-- The `Reserved for` variable auto-populates with `javascript:gs.getUserID()` and is read-only — users cannot book on behalf of others.
+- The `Reserved for` variable auto-populates with `javascript:gs.getUserID()` and is read-only users cannot book on behalf of others.
 - The `Select workspace` reference is filtered by `status=available` — unavailable or decommissioned spaces never appear.
 
 ---
@@ -225,7 +225,7 @@ Each story is packaged in its own named update set: `WRM STRY#### [description]`
 
 ## 🔭 What's Next — Sprint 2
 
-- **Flow Designer automation** to auto-create a Reservation Tracker record when a RITM is submitted — removing the current manual agent step.
+- **Flow Designer automation** to auto-create a Reservation Tracker record when a RITM is submitted removing the current manual agent step.
 - **Client-side date validation** on the catalog item to prevent end date before start date at submission time.
 - **Email notifications** triggered on status transitions (Check-In, Check-Out, No-Show).
 - **Business Rule** to sync `Reservation status` and `State` fields automatically on every save.
